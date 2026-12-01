@@ -1,6 +1,6 @@
 # Explorador de películas y series
 
-Proyecto del **Tema 3: Programación del lado del cliente - Manejo de Frameworks**.
+Proyecto final de **Programación web, Unidades 3 y 4**.
 
 La aplicación permite explorar un catálogo de películas y series utilizando **React**, componentes, manejo de estado y renderizado dinámico.
 
@@ -20,7 +20,7 @@ Desarrollar una aplicación web interactiva que permita consultar, buscar, filtr
 - Mostrar una sección especial con los favoritos.
 - Diseñar una interfaz sencilla y adaptable a diferentes pantallas.
 
-El catálogo y los pósters se guardan dentro del proyecto. Los favoritos se conservan en el navegador con `localStorage`. Los avances opcionales se reproducen mediante videos incrustados de YouTube y requieren internet.
+El catálogo, las cuentas, las sesiones, los favoritos y las compras se guardan en PostgreSQL mediante un backend propio de Express. Las carátulas son archivos locales. Los avances opcionales de YouTube requieren internet.
 
 ## Tecnología
 
@@ -28,6 +28,9 @@ El catálogo y los pósters se guardan dentro del proyecto. Los favoritos se con
 - Vite
 - JavaScript
 - CSS
+- Node.js y Express
+- PostgreSQL
+- bcrypt para contraseñas y cookies HttpOnly para sesiones
 
 ## Organización del equipo
 
@@ -71,18 +74,33 @@ Los componentes de la interfaz están en `src/App.jsx`.
 - `MoviePoster` muestra la carátula y ofrece una alternativa si la imagen falla. `TrailerPoster` añade la vista previa del tráiler.
 - `NavigationIcon` muestra los íconos de Explorar y Favoritos.
 
-El arreglo de 20 títulos está en `src/data/movies.js` y las carátulas están en `public/images`.
+Los 20 títulos iniciales están en `database/seed.sql` y las carátulas en `public/images`. `src/api.js` comunica React con Express y `AccountPanel` muestra registro, inicio de sesión e historial.
 
 ## Instalación y ejecución
 
-Con Node.js y npm instalados, abre una terminal en la carpeta del proyecto:
+Consulta [las instrucciones completas](docs/instalacion.md) para preparar PostgreSQL,
+configurar .env, ejecutar la aplicación y revisar las rutas HTTP.
+
+En la computadora de Karol, con la conexión ya preparada:
 
 ```bash
 npm ci
-npm run dev
+npm run db:start
+npm run db:setup
+npm run build
+npm start
 ```
 
-Abre la dirección que indique Vite en la terminal. Para generar la versión de producción, ejecuta `npm run build`.
+Abre http://localhost:3001. Para desarrollo usa `npm run server:dev` y
+`npm run dev` en terminales separadas.
+
+La aplicación permite registrar cuentas, iniciar sesión, guardar favoritos por usuario,
+comprar títulos de forma simulada y consultar el historial. Los precios de ejemplo
+son $49.90 MXN por película y $99.90 MXN por serie.
+
+El [diagrama de la base](docs/diagrama.svg) muestra las tablas y sus relaciones.
+El [script de creación](database/create.sql) incluye las tablas y el catálogo inicial
+mediante los archivos schema.sql y seed.sql de la misma carpeta.
 
 ## Forma de trabajo
 

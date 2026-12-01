@@ -1,0 +1,22 @@
+INSERT INTO movies (id,title,type,genre,image,synopsis,year,duration,seasons,trailer_id,price_cents) VALUES
+('1', 'Interstellar', 'Película', 'Ciencia ficción', '/images/interstellar.jpg', 'Un grupo de astronautas viaja a través de un agujero de gusano en busca de un nuevo hogar para la humanidad.', '2014', '2 h 49 min', NULL, 'zSWdZVtXT7E', '4990'),
+('2', 'Coco', 'Película', 'Animación', '/images/coco.jpg', 'Miguel viaja accidentalmente al mundo de los muertos y busca descubrir la historia de su familia.', '2017', '1 h 45 min', NULL, 'Ga6RYejo6Hk', '4990'),
+('3', 'Stranger Things', 'Serie', 'Misterio', '/images/stranger-things.jpg', 'Un grupo de amigos descubre sucesos sobrenaturales y secretos relacionados con su pequeño pueblo.', '2016', NULL, '4', 'b9EkMc79ZSU', '9990'),
+('4', 'The Batman', 'Película', 'Acción', '/images/the-batman.jpg', 'Batman investiga una serie de crímenes mientras descubre secretos relacionados con Gotham.', '2022', '2 h 56 min', NULL, 'mqqft2x_Aa4', '4990'),
+('5', 'Breaking Bad', 'Serie', 'Drama', '/images/breaking-bad.jpg', 'Un profesor de química comienza a fabricar drogas para asegurar el futuro económico de su familia.', '2008', NULL, '5', 'HhesaQXLuRY', '9990'),
+('6', 'Spider-Man: No Way Home', 'Película', 'Acción', '/images/spiderman-no-way-home.jpg', 'Peter Parker enfrenta las consecuencias de que su identidad como Spider-Man sea revelada.', '2021', '2 h 28 min', NULL, 'JfVOs4VSpmA', '4990'),
+('7', 'Wednesday', 'Serie', 'Comedia', '/images/wednesday.jpg', 'Wednesday Addams investiga una serie de misterios mientras estudia en la Academia Nevermore.', '2022', NULL, '1', 'Di310WS8zLk', '9990'),
+('8', 'Avatar', 'Película', 'Ciencia ficción', '/images/avatar.jpg', 'Un exmarine viaja al planeta Pandora y se involucra con una civilización extraterrestre.', '2009', '2 h 42 min', NULL, '5PSNL1qE6VY', '4990'),
+('9', 'The Last of Us', 'Serie', 'Drama', '/images/the-last-of-us.jpg', 'Un hombre debe transportar a una joven a través de un mundo destruido por una infección.', '2023', NULL, '2', 'uLtkt8BonwM', '9990'),
+('10', 'Toy Story', 'Película', 'Animación', '/images/toy-story.jpg', 'Los juguetes de un niño cobran vida cuando los humanos no están presentes.', '1995', '1 h 21 min', NULL, 'KYz2wyBy3kc', '4990'),
+('11', 'Dark', 'Serie', 'Ciencia ficción', '/images/dark.jpg', 'La desaparición de un niño revela secretos y conexiones entre varias familias de un pequeño pueblo.', '2017', NULL, '3', 'rrwycJ08PSA', '9990'),
+('12', 'Joker', 'Película', 'Drama', '/images/joker.jpg', 'Arthur Fleck enfrenta una vida difícil que poco a poco lo transforma en una figura criminal.', '2019', '2 h 2 min', NULL, 'zAGVQLHvwOY', '4990'),
+('13', 'The Mandalorian', 'Serie', 'Ciencia ficción', '/images/the-mandalorian.jpg', 'Un cazarrecompensas viaja por diferentes planetas mientras protege a un misterioso niño.', '2019', NULL, '3', 'aOC8E8z_ifw', '9990'),
+('14', 'Shrek', 'Película', 'Animación', '/images/shrek.jpg', 'Un ogro acepta rescatar a una princesa para recuperar la tranquilidad de su pantano.', '2001', '1 h 30 min', NULL, 'CwXOrWvPBPk', '4990'),
+('15', 'Peaky Blinders', 'Serie', 'Drama', '/images/peaky-blinders.jpg', 'Una familia criminal intenta aumentar su poder en Birmingham después de la Primera Guerra Mundial.', '2013', NULL, '6', 'oVzVdvGIC7U', '9990'),
+('16', 'Dune', 'Película', 'Ciencia ficción', '/images/dune.jpg', 'Paul Atreides llega a un peligroso planeta que contiene el recurso más importante del universo.', '2021', '2 h 35 min', NULL, 'n9xhJrPXop4', '4990'),
+('17', 'The Boys', 'Serie', 'Acción', '/images/the-boys.jpg', 'Un grupo intenta detener a superhéroes corruptos que utilizan sus poderes de manera irresponsable.', '2019', NULL, '4', 'M1bhOaLV4FU', '9990'),
+('18', 'Inside Out', 'Película', 'Animación', '/images/inside-out.jpg', 'Las emociones de una niña intentan ayudarla a adaptarse a importantes cambios en su vida.', '2015', '1 h 35 min', NULL, 'yRUAzGQ3nSY', '4990'),
+('19', 'Squid Game', 'Serie', 'Suspenso', '/images/squid-game.jpg', 'Personas con problemas económicos participan en juegos infantiles con consecuencias mortales.', '2021', NULL, '2', 'oqxAJKy0ii4', '9990'),
+('20', 'Avengers: Endgame', 'Película', 'Acción', '/images/avengers-endgame.jpg', 'Los Vengadores intentan revertir las consecuencias provocadas por Thanos.', '2019', '3 h 1 min', NULL, 'TcMBFSGVi1c', '4990')
+ON CONFLICT (id) DO NOTHING;

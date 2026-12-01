@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import movies from "./data/movies";
+import { api, money } from "./api";
+import AccountPanel from "./AccountPanel";
 
 const logoUrl = import.meta.glob("./assets/now-movie-logo.png", {
   eager: true,
@@ -135,12 +136,6 @@ function RevealCard({ children }) {
   return <article ref={card} className="movie-card">{children}</article>;
 }
 
-const catalogRows = [
-  { title: "Noche de cine", items: movies.filter((movie) => movie.type === "Película" && movie.genre !== "Animación") },
-  { title: "Historias por episodios", items: movies.filter((movie) => movie.type === "Serie") },
-  { title: "Mundos animados", items: movies.filter((movie) => movie.type === "Película" && movie.genre === "Animación") },
-];
-
 function CatalogRow({ title, children }) {
   const track = useRef(null);
 
@@ -166,7 +161,12 @@ function CatalogRow({ title, children }) {
   );
 }
 
-function App() {
+function Catalog({ movies }) {
+  const catalogRows = [
+    { title: 'Noche de cine', items: movies.filter(m => m.type === 'Película' && m.genre !== 'Animación') },
+    { title: 'Historias por episodios', items: movies.filter(m => m.type === 'Serie') },
+    { title: 'Mundos animados', items: movies.filter(m => m.type === 'Película' && m.genre === 'Animación') },
+  ];
   const [activeSection, setActiveSection] = useState("explorar");
   const [menuOpen, setMenuOpen] = useState(false);
   const [featuredIndex, setFeaturedIndex] = useState(0);
@@ -182,18 +182,86 @@ function App() {
   const [selectedGenre, setSelectedGenre] = useState("Todos");
   const [preview, setPreview] = useState(null);
   const [selectedMovie, setSelectedMovie] = useState(null);
-  const [favorites, setFavorites] = useState(() => {
+  const [favorites, setFavorites] = useState([]);
+  const [user, setUser] = useState(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [purchases, setPurchases] = useState([]);
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [results, setResults] = useState(movies);
+  const [searching, setSearching] = useState(false);
+  const [purchaseConfirm, setPurchaseConfirm] = useState(false);
+  const requestVersion = useRef(0);
+
+  async function loadPrivate() {
+    // Recupera los favoritos de la primera versión al entrar por primera vez en una cuenta.
+    let previous = [];
     try {
-      const saved = localStorage.getItem("now-movie-favorites");
-      return saved ? JSON.parse(saved) : [];
-    } catch {
-      return [];
-    }
-  });
+      const stored = JSON.parse(localStorage.getItem("now-movie-favorites") ?? "[]");
+      if (Array.isArray(stored)) previous = stored.filter((id) => movies.some((movie) => movie.id === id));
+    } catch { /* Un dato antiguo dañado no impide iniciar sesión. */ }
+    for (const id of previous) await api("/favorites/" + id, { method: "PUT" });
+    if (previous.length) localStorage.removeItem("now-movie-favorites");
+    const [saved, orders] = await Promise.all([api("/favorites"), api("/purchases")]);
+    setFavorites(saved);
+    setPurchases(orders);
+  }
 
   useEffect(() => {
-    localStorage.setItem("now-movie-favorites", JSON.stringify(favorites));
-  }, [favorites]);
+    let cancelled = false;
+    api("/auth/me").then(async (account) => {
+      const [saved, orders] = await Promise.all([api("/favorites"), api("/purchases")]);
+      if (!cancelled) {
+        setUser(account);
+        setFavorites(saved);
+        setPurchases(orders);
+      }
+    }).catch((error) => {
+      if (!cancelled && error.status !== 401) setMessage(error.message);
+    });
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    setSearching(true);
+    const params = new URLSearchParams({
+      search: searchTerm.trim(),
+      type: selectedType === "Todos" ? "" : selectedType,
+      genre: selectedGenre === "Todos" ? "" : selectedGenre,
+    });
+    const timer = setTimeout(() => {
+      api("/movies?" + params, { signal: controller.signal }).then(setResults)
+        .catch((error) => {
+          if (!controller.signal.aborted) setMessage(error.message);
+        }).finally(() => {
+          if (!controller.signal.aborted) setSearching(false);
+        });
+    }, 200);
+    return () => { clearTimeout(timer); controller.abort(); };
+  }, [searchTerm, selectedType, selectedGenre]);
+
+  async function openDetails(movie) {
+    const version = ++requestVersion.current;
+    setPreview(null);
+    setPurchaseConfirm(false);
+    try {
+      const details = await api("/movies/" + movie.id);
+      if (version === requestVersion.current) setSelectedMovie(details);
+    } catch (error) { setMessage(error.message); }
+  }
+
+  async function purchase() {
+    if (!user) { setAccountOpen(true); return; }
+    setBusy(true);
+    try {
+      await api("/purchases", { method: "POST", body: JSON.stringify({ movieId: selectedMovie.id }) });
+      await loadPrivate();
+      setPurchaseConfirm(false);
+      setMessage("Compra simulada registrada. Puedes verla en Mi cuenta.");
+    } catch (error) { setMessage(error.message); }
+    finally { setBusy(false); }
+  }
 
   useEffect(() => {
     if (rotationPaused || featuredFocused || menuOpen || selectedMovie || activeSection !== "explorar") return;
@@ -209,22 +277,10 @@ function App() {
 
   const genres = useMemo(
     () => ["Todos", ...new Set(movies.map((movie) => movie.genre))],
-    []
+    [movies]
   );
 
-  const filteredMovies = useMemo(() => {
-    const normalizedSearch = searchTerm.trim().toLowerCase();
-
-    return movies.filter((movie) => {
-      const matchesSearch = movie.title.toLowerCase().includes(normalizedSearch);
-      const matchesType =
-        selectedType === "Todos" || movie.type === selectedType;
-      const matchesGenre =
-        selectedGenre === "Todos" || movie.genre === selectedGenre;
-
-      return matchesSearch && matchesType && matchesGenre;
-    });
-  }, [searchTerm, selectedType, selectedGenre]);
+  const filteredMovies = results;
 
   const favoriteMovies = useMemo(
     () => movies.filter((movie) => favorites.includes(movie.id)),
@@ -263,12 +319,16 @@ function App() {
     setFeaturedIndex((index) => (index + direction + movies.length) % movies.length);
   };
 
-  const toggleFavorite = (movieId) => {
-    setFavorites((currentFavorites) =>
-      currentFavorites.includes(movieId)
-        ? currentFavorites.filter((id) => id !== movieId)
-        : [...currentFavorites, movieId]
-    );
+  const toggleFavorite = async (movieId) => {
+    if (!user) { setAccountOpen(true); return; }
+    if (busy) return;
+    setBusy(true);
+    try {
+      const saved = favorites.includes(movieId);
+      await api("/favorites/" + movieId, { method: saved ? "DELETE" : "PUT" });
+      setFavorites((current) => saved ? current.filter(id => id !== movieId) : [...current, movieId]);
+    } catch (error) { setMessage(error.message); }
+    finally { setBusy(false); }
   };
 
   const renderPoster = (movie, section) => {
@@ -298,7 +358,7 @@ function App() {
               className="details-button"
               onClick={() => {
                 setPreview(null);
-                setSelectedMovie(movie);
+                void openDetails(movie);
               }}
             >
               Ver detalles
@@ -346,6 +406,9 @@ function App() {
 
 
         <div className="header-actions">
+          <button className="menu-toggle" type="button" onClick={() => setAccountOpen(true)}>
+            {user ? "Mi cuenta" : "Entrar"}
+          </button>
           <button className="menu-toggle" type="button" onClick={openSearch}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <circle cx="10.5" cy="10.5" r="6" />
@@ -396,6 +459,7 @@ function App() {
       </header>
 
       <main className="catalog">
+        {message && <div className="app-notice" role="status">{message}<button type="button" onClick={() => setMessage("")} aria-label="Cerrar aviso">×</button></div>}
         <section
           id="explorar"
           aria-labelledby="explorar-title"
@@ -423,7 +487,7 @@ function App() {
                 className="details-button featured-button"
                 onClick={() => {
                   setPreview(null);
-                  setSelectedMovie(featuredMovie);
+                  void openDetails(featuredMovie);
                 }}
               >
                 Ver detalles de {featuredMovie.title}
@@ -504,7 +568,7 @@ function App() {
             </label>
           </section>
 
-          {!hasFilters ? (
+          {searching && hasFilters ? <p role="status">Buscando títulos…</p> : !hasFilters ? (
             <div className="catalog-rows">
               {catalogRows.map(({ title, items }) => (
                 <CatalogRow key={title} title={title}>
@@ -557,7 +621,7 @@ function App() {
                         className="details-button"
                         onClick={() => {
                           setPreview(null);
-                          setSelectedMovie(movie);
+                          void openDetails(movie);
                         }}
                       >
                         Ver detalles
@@ -584,7 +648,25 @@ function App() {
         </section>
       </main>
 
-      {selectedMovie && (
+      {accountOpen && <AccountPanel
+        user={user}
+        purchases={purchases}
+        onClose={() => setAccountOpen(false)}
+        onAuthenticated={async (account) => {
+          setUser(account);
+          await loadPrivate();
+          setAccountOpen(false);
+        }}
+        onLogout={async () => {
+          await api("/auth/logout", { method: "POST" });
+          setUser(null);
+          setFavorites([]);
+          setPurchases([]);
+          setAccountOpen(false);
+        }}
+      />}
+
+      {selectedMovie && !accountOpen && (
         <div
           className="modal-backdrop"
           role="presentation"
@@ -623,9 +705,22 @@ function App() {
                   : selectedMovie.duration}
               </p>
 
+              <div className="purchase-actions">
+                <p>{money(selectedMovie.priceCents)} MXN · Compra simulada</p>
+                {purchases.some(order => order.movieId === selectedMovie.id) ? <p>Ya está en tus compras.</p> : (
+                  purchaseConfirm ? (
+                    <div>
+                      <p>¿Confirmas la compra simulada de {selectedMovie.title} por {money(selectedMovie.priceCents)} MXN?</p>
+                      <button className="details-button" disabled={busy} onClick={purchase}>Confirmar compra</button>
+                      <button className="favorite-button" disabled={busy} onClick={() => setPurchaseConfirm(false)}>Cancelar</button>
+                    </div>
+                  ) : <button className="details-button" onClick={() => user ? setPurchaseConfirm(true) : setAccountOpen(true)}>Comprar título</button>
+                )}
+              </div>
               <button
                 type="button"
                 className="favorite-button modal-favorite"
+                disabled={busy}
                 aria-pressed={isFavorite(selectedMovie.id)}
                 onClick={() => toggleFavorite(selectedMovie.id)}
               >
@@ -639,6 +734,25 @@ function App() {
       )}
     </div>
   );
+}
+
+function App() {
+  const [movies, setMovies] = useState(null);
+  const [error, setError] = useState("");
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setError("");
+    api("/movies", { signal: controller.signal }).then(setMovies).catch((failure) => {
+      if (!controller.signal.aborted) setError(failure.message);
+    });
+    return () => controller.abort();
+  }, [attempt]);
+
+  if (error) return <main className="loading-screen"><h1>Now Movie</h1><p role="alert">{error}</p><p>Comprueba que el servidor y PostgreSQL estén iniciados.</p><button className="details-button" onClick={() => setAttempt(attempt + 1)}>Reintentar</button></main>;
+  if (!movies) return <main className="loading-screen" role="status">Cargando Now Movie…</main>;
+  if (!movies.length) return <main className="loading-screen">El catálogo está vacío. Ejecuta npm run db:setup.</main>;
+  return <Catalog movies={movies} />;
 }
 
 export default App;
