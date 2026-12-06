@@ -67,7 +67,9 @@ async function requireUser(req, res, next) {
 }
 
 function validId(value) {
-  return /^\d{1,9}$/.test(String(value)) && Number(value) > 0;
+  const scalar = typeof value === "string" ||
+    (typeof value === "number" && Number.isSafeInteger(value));
+  return scalar && /^\d{1,9}$/.test(String(value)) && Number(value) > 0;
 }
 
 app.get("/api/health", async (req, res) => {
